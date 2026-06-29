@@ -1,0 +1,48 @@
+# ============================================================
+# Raah-e-Afsha  -  Docker Compose
+# Ek command "docker compose up" se database + backend dono chal jate hain.
+# ============================================================
+
+services:
+  # ---------- PostgreSQL Database ----------
+  db:
+    image: postgres:16
+    container_name: raah-db
+    environment:
+      POSTGRES_USER: raah_user
+      POSTGRES_PASSWORD: raah_pass
+      POSTGRES_DB: raah_db
+    ports:
+      - "5432:5432"
+    volumes:
+      # Database ka data save rakhne ke liye
+      - raah_pgdata:/var/lib/postgresql/data
+      # Pehli baar chalne par schema khud ban jaye
+      - ./database/schema.sql:/docker-entrypoint-initdb.d/schema.sql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U raah_user -d raah_db"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  # ---------- FastAPI Backend ----------
+  backend:
+    build: ./backend
+    container_name: raah-backend
+    environment:
+      DATABASE_URL: postgresql+psycopg2://raah_user:raah_pass@db:5432/raah_db
+    ports:
+      - "8000:8000"
+    depends_on:
+      db:
+        condition: service_healthy
+
+# Database ka data idhar mehfooz rehta hai (delete nahi hota)
+volumes:
+  raah_pgdata:
+
+# ============================================================
+# NOTE: AI wali bhaari cheezein (Ollama + LLaMA, Whisper, XTTS)
+# abhi YAHAN NAHI hain - jaan boojh kar. Pehle ye base chalayein,
+# phir hum agle marhalay me Ollama add karenge. - Claude
+# ============================================================
